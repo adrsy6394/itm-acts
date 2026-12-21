@@ -322,7 +322,7 @@ CLIENT_ORIGIN=http://localhost:5173
 cd server
 node utils/seedAdmin.js
 ```
-*(Default credentials unless overridden via `ADMIN_EMAIL` / `ADMIN_PASSWORD`: `admin@itm.edu` / `Admin@12345`)*
+<!-- *(Default credentials unless overridden via `ADMIN_EMAIL` / `ADMIN_PASSWORD`: `admin@itm.edu` / `Admin@12345`)* -->
 
 ### 4. Start Both Servers (`npm run dev`)
 ```powershell
