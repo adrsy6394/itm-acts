@@ -89,7 +89,13 @@ export default function Login({ expectedRole }) {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#F5F9FC]">
       {/* Branded Navy/Blue Panel */}
-      <div className="lg:w-1/2 bg-gradient-to-br from-[#032F4B] via-[#063B5B] to-[#087FC1] text-white p-8 lg:p-16 flex flex-col justify-between relative overflow-hidden">
+      <div className="lg:w-1/2 bg-[#032F4B] text-white p-8 lg:p-16 flex flex-col justify-between relative overflow-hidden">
+        <img
+          src="/itm-campus.jpg"
+          alt="ITM Gorakhpur Campus"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#032F4B]/80 via-[#063B5B]/70 to-[#087FC1]/60" />
         <div className="relative z-10">
           <div className="flex items-center gap-3">
             <img
