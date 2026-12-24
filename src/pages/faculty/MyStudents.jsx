@@ -79,8 +79,12 @@ export default function MyStudents() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-bold text-[#142B3A]">{s.studentName || 'Student'}</p>
-                      <p className="text-sm font-mono text-[#087FC1]">{s.mobile}</p>
+                      <p className="font-bold text-[#142B3A]">
+                        {s.srNo ? `#${s.srNo} • ` : ''}{s.studentName || 'Student'}
+                      </p>
+                      <p className="text-sm font-mono text-[#087FC1]">
+                        {s.mobile}{s.contact2 ? ` / ${s.contact2}` : ''}
+                      </p>
                     </div>
                     <StatusBadge status={a.status} />
                   </div>

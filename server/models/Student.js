@@ -2,6 +2,11 @@ import mongoose from 'mongoose';
 
 const studentSchema = new mongoose.Schema(
   {
+    srNo: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     district: {
       type: String,
       required: true,
@@ -57,6 +62,11 @@ const studentSchema = new mongoose.Schema(
       required: true,
       trim: true,
       index: true,
+    },
+    contact2: {
+      type: String,
+      trim: true,
+      default: '',
     },
     session: {
       type: String,

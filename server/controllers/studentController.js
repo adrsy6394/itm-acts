@@ -20,8 +20,10 @@ export async function listStudents(req, res) {
     if (req.query.search) {
       const q = req.query.search.trim();
       filter.$or = [
+        { srNo: { $regex: q, $options: 'i' } },
         { studentName: { $regex: q, $options: 'i' } },
         { mobile: { $regex: q, $options: 'i' } },
+        { contact2: { $regex: q, $options: 'i' } },
       ];
     }
 
@@ -120,8 +122,10 @@ export async function updateStudent(req, res) {
     }
 
     const beforeValue = {
+      srNo: student.srNo,
       studentName: student.studentName,
       mobile: student.mobile,
+      contact2: student.contact2,
       district: student.district,
       area: student.area,
       schoolName: student.schoolName,
@@ -131,8 +135,10 @@ export async function updateStudent(req, res) {
     };
 
     const allowedFields = [
+      'srNo',
       'studentName',
       'mobile',
+      'contact2',
       'district',
       'area',
       'schoolName',
@@ -143,7 +149,10 @@ export async function updateStudent(req, res) {
 
     for (const field of allowedFields) {
       if (req.body[field] !== undefined) {
-        student[field] = field === 'mobile' ? String(req.body[field]).trim() : req.body[field];
+        student[field] =
+          field === 'mobile' || field === 'contact2' || field === 'srNo'
+            ? String(req.body[field]).trim()
+            : req.body[field];
       }
     }
 

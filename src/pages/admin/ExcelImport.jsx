@@ -171,7 +171,7 @@ export default function ExcelImport({ section }) {
           <div>
             <h2 className="text-lg font-bold text-[#063B5B]">Excel / CSV Student Import</h2>
             <p className="text-sm text-[#718391] mt-1">
-              Supported formats: <code>.xlsx</code>, <code>.csv</code>. Expected columns: District, Area, School/College Name, Class (10/12), Stream (Course), Student Mobile Number, Student Name, Session.
+              Supported formats: <code>.xlsx</code>, <code>.csv</code>. Expected columns: Sr. No., Student Name, School Name, Area, Distics, Class (10/12), Stream, Contact No 1, Contact No 2.
             </p>
           </div>
           <a

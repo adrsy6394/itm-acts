@@ -27,11 +27,14 @@ export default function Allocation() {
   }, []);
 
   useEffect(() => {
-    studentService.list(filters).then((res) => {
-      setStudents(res.students || []);
-      setPagination(res.pagination || { page: 1, totalPages: 1, total: 0 });
-      setSelectedIds([]);
-    });
+    const timer = setTimeout(() => {
+      studentService.list(filters).then((res) => {
+        setStudents(res.students || []);
+        setPagination(res.pagination || { page: 1, totalPages: 1, total: 0 });
+        setSelectedIds([]);
+      });
+    }, 300);
+    return () => clearTimeout(timer);
   }, [filters]);
 
   const toggleSelect = (id) => {
@@ -179,15 +182,20 @@ export default function Allocation() {
           <thead className="bg-[#F5F9FC] text-[#063B5B] border-y border-[#DCE7EE]">
             <tr>
               <th className="py-2 px-3 w-10">Select</th>
-              <th className="py-2 px-3">Student</th>
-              <th className="py-2 px-3">District / Area</th>
-              <th className="py-2 px-3">School</th>
-              <th className="py-2 px-3">Class / Stream</th>
-              <th className="py-2 px-3">Current Assignment</th>
+              <th className="py-2 px-3 whitespace-nowrap">Sr. No.</th>
+              <th className="py-2 px-3 whitespace-nowrap">Student Name</th>
+              <th className="py-2 px-3 whitespace-nowrap">School Name</th>
+              <th className="py-2 px-3 whitespace-nowrap">Area</th>
+              <th className="py-2 px-3 whitespace-nowrap">Distics</th>
+              <th className="py-2 px-3 whitespace-nowrap">Class</th>
+              <th className="py-2 px-3 whitespace-nowrap">Stream</th>
+              <th className="py-2 px-3 whitespace-nowrap">Contact No 1</th>
+              <th className="py-2 px-3 whitespace-nowrap">Contact No 2</th>
+              <th className="py-2 px-3 whitespace-nowrap">Current Assignment</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#DCE7EE]">
-            {students.map((s) => (
+            {students.map((s, idx) => (
               <tr key={s._id}>
                 <td className="py-2 px-3">
                   <input
@@ -197,10 +205,17 @@ export default function Allocation() {
                     onChange={() => toggleSelect(s._id)}
                   />
                 </td>
-                <td className="py-2 px-3 font-medium">{s.studentName || '—'}</td>
-                <td className="py-2 px-3">{s.district} / {s.area}</td>
+                <td className="py-2 px-3 text-xs text-[#718391]">
+                  {s.srNo || (pagination.page - 1) * filters.limit + idx + 1}
+                </td>
+                <td className="py-2 px-3 font-medium whitespace-nowrap">{s.studentName || '—'}</td>
                 <td className="py-2 px-3">{s.schoolName}</td>
-                <td className="py-2 px-3">Class {s.class} • {s.course}</td>
+                <td className="py-2 px-3">{s.area}</td>
+                <td className="py-2 px-3">{s.district}</td>
+                <td className="py-2 px-3">{s.class}</td>
+                <td className="py-2 px-3">{s.course}</td>
+                <td className="py-2 px-3 font-mono text-xs whitespace-nowrap">{s.mobile}</td>
+                <td className="py-2 px-3 font-mono text-xs whitespace-nowrap">{s.contact2 || '—'}</td>
                 <td className="py-2 px-3 text-xs">
                   {s.activeAssignment ? (
                     <span className="text-[#087FC1] font-medium">

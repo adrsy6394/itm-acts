@@ -32,17 +32,27 @@ function buildStudentFilter(query = {}) {
 export async function getDashboardReport(req, res) {
   try {
     const studentFilter = buildStudentFilter(req.query);
-    const matchingStudents = await Student.find(studentFilter).select('_id district area').lean();
-    const studentIds = matchingStudents.map((s) => s._id);
+    const hasStudentFilter = Object.keys(studentFilter).length > 0;
+
+    let studentIds = null;
+    let totalStudentsPromise;
+    if (hasStudentFilter) {
+      const matchingStudents = await Student.find(studentFilter).select('_id').lean();
+      studentIds = matchingStudents.map((s) => s._id);
+      totalStudentsPromise = Promise.resolve(studentIds.length);
+    } else {
+      totalStudentsPromise = Student.countDocuments();
+    }
 
     const assignFilter = {
-      studentId: { $in: studentIds },
       status: { $nin: ['reassigned', 'cancelled'] },
     };
+    if (studentIds) assignFilter.studentId = { $in: studentIds };
     if (req.query.facultyId) assignFilter.facultyId = req.query.facultyId;
     if (req.query.assignmentStatus) assignFilter.status = req.query.assignmentStatus;
 
-    const callFilter = { studentId: { $in: studentIds } };
+    const callFilter = {};
+    if (studentIds) callFilter.studentId = { $in: studentIds };
     if (req.query.facultyId) callFilter.facultyId = req.query.facultyId;
     if (req.query.callStatus) callFilter.callStatus = req.query.callStatus;
     if (req.query.fromDate || req.query.toDate) {
@@ -52,44 +62,67 @@ export async function getDashboardReport(req, res) {
     }
 
     const [
+      totalStudents,
       totalDistricts,
       totalAreas,
       totalSchools,
       totalActiveFaculty,
-      totalAssigned,
-      pendingCalls,
-      inProgressCalls,
-      attemptedCalls,
-      interestedCount,
-      notInterestedCount,
-      followUpCount,
-      unsuccessfulCount,
+      assignStats,
+      callStats,
       recentImports,
       recentCalls,
       districtDist,
       callProgress,
     ] = await Promise.all([
+      totalStudentsPromise,
       District.countDocuments({ status: 'active' }),
       Area.countDocuments({ status: 'active' }),
       School.countDocuments({ status: 'active' }),
       User.countDocuments({ role: 'faculty', status: 'active' }),
-      Assignment.countDocuments(assignFilter),
-      Assignment.countDocuments({ ...assignFilter, status: 'pending' }),
-      Assignment.countDocuments({ ...assignFilter, status: 'in_progress' }),
-      Assignment.countDocuments({
-        ...assignFilter,
-        status: { $in: ['result_submitted', 'follow_up_pending', 'retry_required', 'completed'] },
-      }),
-      CallLog.countDocuments({ ...callFilter, callStatus: 'interested' }),
-      CallLog.countDocuments({ ...callFilter, callStatus: 'not_interested' }),
-      Assignment.countDocuments({
-        ...assignFilter,
-        status: { $in: ['follow_up_pending', 'retry_required'] },
-      }),
-      CallLog.countDocuments({
-        ...callFilter,
-        callStatus: { $in: ['no_answer', 'busy', 'switched_off', 'network_issue'] },
-      }),
+      Assignment.aggregate([
+        { $match: assignFilter },
+        {
+          $group: {
+            _id: null,
+            totalAssigned: { $sum: 1 },
+            pendingCalls: { $sum: { $cond: [{ $eq: ['$status', 'pending'] }, 1, 0] } },
+            inProgressCalls: { $sum: { $cond: [{ $eq: ['$status', 'in_progress'] }, 1, 0] } },
+            attemptedCalls: {
+              $sum: {
+                $cond: [
+                  { $in: ['$status', ['result_submitted', 'follow_up_pending', 'retry_required', 'completed']] },
+                  1,
+                  0,
+                ],
+              },
+            },
+            followUpCount: {
+              $sum: {
+                $cond: [{ $in: ['$status', ['follow_up_pending', 'retry_required']] }, 1, 0],
+              },
+            },
+          },
+        },
+      ]),
+      CallLog.aggregate([
+        { $match: callFilter },
+        {
+          $group: {
+            _id: null,
+            interestedCount: { $sum: { $cond: [{ $eq: ['$callStatus', 'interested'] }, 1, 0] } },
+            notInterestedCount: { $sum: { $cond: [{ $eq: ['$callStatus', 'not_interested'] }, 1, 0] } },
+            unsuccessfulCount: {
+              $sum: {
+                $cond: [
+                  { $in: ['$callStatus', ['no_answer', 'busy', 'switched_off', 'network_issue']] },
+                  1,
+                  0,
+                ],
+              },
+            },
+          },
+        },
+      ]),
       ImportBatch.find()
         .populate('uploadedBy', 'name')
         .sort({ uploadedAt: -1 })
@@ -121,6 +154,9 @@ export async function getDashboardReport(req, res) {
       ]),
     ]);
 
+    const aStats = assignStats[0] || {};
+    const cStats = callStats[0] || {};
+
     const maskedRecentCalls = recentCalls.map((c) => ({
       ...c,
       studentId: c.studentId
@@ -130,19 +166,19 @@ export async function getDashboardReport(req, res) {
 
     return res.status(200).json({
       summary: {
-        totalStudents: matchingStudents.length,
+        totalStudents,
         totalDistricts,
         totalAreas,
         totalSchools,
         totalActiveFaculty,
-        totalAssigned,
-        pendingCalls,
-        inProgressCalls,
-        attemptedCalls,
-        interestedCount,
-        notInterestedCount,
-        followUpCount,
-        unsuccessfulCount,
+        totalAssigned: aStats.totalAssigned || 0,
+        pendingCalls: aStats.pendingCalls || 0,
+        inProgressCalls: aStats.inProgressCalls || 0,
+        attemptedCalls: aStats.attemptedCalls || 0,
+        interestedCount: cStats.interestedCount || 0,
+        notInterestedCount: cStats.notInterestedCount || 0,
+        followUpCount: aStats.followUpCount || 0,
+        unsuccessfulCount: cStats.unsuccessfulCount || 0,
       },
       charts: {
         districtDistribution: districtDist.map((d) => ({ district: d._id, count: d.count })),
@@ -242,18 +278,21 @@ export async function getMonitoringList(req, res) {
     const skip = (page - 1) * limit;
 
     const studentFilter = buildStudentFilter(req.query);
-    const matchingStudents = await Student.find(studentFilter).select('_id').lean();
+    const hasStudentFilter = Object.keys(studentFilter).length > 0;
 
     const assignFilter = {
-      studentId: { $in: matchingStudents.map((s) => s._id) },
       status: { $nin: ['reassigned', 'cancelled'] },
     };
+    if (hasStudentFilter) {
+      const matchingStudents = await Student.find(studentFilter).select('_id').lean();
+      assignFilter.studentId = { $in: matchingStudents.map((s) => s._id) };
+    }
     if (req.query.facultyId) assignFilter.facultyId = req.query.facultyId;
     if (req.query.status) assignFilter.status = req.query.status;
 
     const [assignments, total] = await Promise.all([
       Assignment.find(assignFilter)
-        .populate('studentId', 'studentName mobile district area schoolName class course')
+        .populate('studentId', 'srNo studentName schoolName area district class course mobile contact2')
         .populate('facultyId', 'name email')
         .sort({ updatedAt: -1 })
         .skip(skip)

@@ -93,20 +93,26 @@ export async function confirmImport(req, res) {
       return res.status(400).json({ message: 'No valid records provided for import' });
     }
 
-    let insertedCount = 0;
-    let updatedCount = 0;
+    // Batch-lookup existing records by mobile for fast duplicate handling
+    const mobiles = [...new Set(records.map((r) => String(r.mobile)))];
+    const existingDocs = await Student.find({ mobile: { $in: mobiles } }).lean();
+    const existingMap = new Map(
+      existingDocs.map((s) => [
+        `${s.mobile}|${s.schoolName.toLowerCase()}|${s.class}|${(s.course || 'General').toLowerCase()}|${s.session}`,
+        s,
+      ])
+    );
+
+    const toInsert = [];
+    const bulkUpdates = [];
     let skippedCount = 0;
 
     for (const rec of records) {
-      const filter = {
-        mobile: String(rec.mobile),
-        schoolName: rec.schoolName,
-        class: rec.class,
-        course: rec.course || 'General',
-        session: rec.session || '2026--27',
-      };
-
-      const existing = await Student.findOne(filter);
+      const mobile = String(rec.mobile);
+      const course = rec.course || 'General';
+      const session = rec.session || '2026--27';
+      const key = `${mobile}|${String(rec.schoolName).toLowerCase()}|${rec.class}|${course.toLowerCase()}|${session}`;
+      const existing = existingMap.get(key);
 
       if (existing) {
         if (duplicatePolicy === 'skip') {
@@ -114,44 +120,63 @@ export async function confirmImport(req, res) {
           continue;
         }
         if (duplicatePolicy === 'update') {
-          existing.studentName = rec.studentName || existing.studentName;
-          existing.district = rec.district;
-          existing.area = rec.area;
-          existing.importBatchId = batch._id;
-          await existing.save();
-          updatedCount++;
+          bulkUpdates.push({
+            updateOne: {
+              filter: { _id: existing._id },
+              update: {
+                $set: {
+                  srNo: rec.srNo || existing.srNo || '',
+                  studentName: rec.studentName || existing.studentName,
+                  district: rec.district,
+                  area: rec.area,
+                  contact2: rec.contact2 || existing.contact2 || '',
+                  importBatchId: batch._id,
+                },
+              },
+            },
+          });
           continue;
         }
-        // Default: 'flag' — insert/flag for review without silently overwriting
-        await Student.create({
+        // Default: 'flag'
+        toInsert.push({
+          srNo: rec.srNo || '',
           district: rec.district,
           area: rec.area,
           schoolName: rec.schoolName,
           class: rec.class,
-          course: rec.course || 'General',
+          course,
           studentName: rec.studentName || '',
-          mobile: String(rec.mobile),
-          session: rec.session || '2026--27',
+          mobile,
+          contact2: rec.contact2 || '',
+          session,
           isDuplicateFlagged: true,
           importBatchId: batch._id,
         });
-        insertedCount++;
       } else {
-        await Student.create({
+        toInsert.push({
+          srNo: rec.srNo || '',
           district: rec.district,
           area: rec.area,
           schoolName: rec.schoolName,
           class: rec.class,
-          course: rec.course || 'General',
+          course,
           studentName: rec.studentName || '',
-          mobile: String(rec.mobile),
-          session: rec.session || '2026--27',
+          mobile,
+          contact2: rec.contact2 || '',
+          session,
           isDuplicateFlagged: Boolean(rec.isDuplicate),
           importBatchId: batch._id,
         });
-        insertedCount++;
       }
     }
+
+    const [insertRes, updateRes] = await Promise.all([
+      toInsert.length > 0 ? Student.insertMany(toInsert, { ordered: false }) : [],
+      bulkUpdates.length > 0 ? Student.bulkWrite(bulkUpdates) : null,
+    ]);
+
+    const insertedCount = Array.isArray(insertRes) ? insertRes.length : 0;
+    const updatedCount = updateRes ? updateRes.modifiedCount || bulkUpdates.length : 0;
 
     batch.successfulRows = insertedCount + updatedCount;
     batch.status = batch.invalidRows > 0 ? 'partial' : 'completed';
@@ -189,7 +214,8 @@ export async function listImportBatches(req, res) {
     const batches = await ImportBatch.find()
       .populate('uploadedBy', 'name email')
       .sort({ uploadedAt: -1 })
-      .limit(100);
+      .limit(100)
+      .lean();
     return res.status(200).json({ batches });
   } catch (error) {
     console.error('listImportBatches error:', error);
@@ -199,7 +225,7 @@ export async function listImportBatches(req, res) {
 
 export async function getBatchErrors(req, res) {
   try {
-    const batch = await ImportBatch.findById(req.params.id).select('fileName errorReport uploadedAt');
+    const batch = await ImportBatch.findById(req.params.id).select('fileName errorReport uploadedAt').lean();
     if (!batch) {
       return res.status(404).json({ message: 'Import batch not found' });
     }

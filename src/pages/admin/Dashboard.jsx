@@ -400,23 +400,26 @@ export default function AdminDashboard({ section }) {
   });
   const [loading, setLoading] = useState(true);
 
-  const loadDashboard = () => {
-    setLoading(true);
+  const loadDashboard = (silent = false) => {
+    if (!silent) setLoading(true);
     const qs = new URLSearchParams(
       Object.entries(filters).filter(([, v]) => v !== '')
     ).toString();
     apiRequest(`/reports/dashboard${qs ? `?${qs}` : ''}`)
       .then((res) => setData(res))
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!silent) setLoading(false);
+      });
   };
 
   useEffect(() => {
-    loadDashboard();
+    const timer = setTimeout(() => loadDashboard(false), 300);
+    return () => clearTimeout(timer);
   }, [filters]);
 
   useEffect(() => {
-    const onLiveUpdate = () => loadDashboard();
+    const onLiveUpdate = () => loadDashboard(true);
     socket.on('calling:updated', onLiveUpdate);
     socket.on('assignment:updated', onLiveUpdate);
     return () => {

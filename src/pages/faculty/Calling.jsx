@@ -144,23 +144,37 @@ export default function CallingWorkspace() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm bg-[#F5F9FC] p-4 rounded-xl border border-[#DCE7EE]">
-          <div><span className="text-[#718391]">District:</span> <strong>{student.district}</strong></div>
+          <div><span className="text-[#718391]">Sr. No.:</span> <strong>{student.srNo || '—'}</strong></div>
+          <div><span className="text-[#718391]">Distics:</span> <strong>{student.district}</strong></div>
           <div><span className="text-[#718391]">Area:</span> <strong>{student.area}</strong></div>
           <div className="sm:col-span-2">
-            <span className="text-[#718391]">School/College:</span> <strong>{student.schoolName}</strong>
+            <span className="text-[#718391]">School Name:</span> <strong>{student.schoolName}</strong>
           </div>
           <div><span className="text-[#718391]">Class:</span> <strong>{student.class}</strong></div>
           <div><span className="text-[#718391]">Stream:</span> <strong>{student.course}</strong></div>
+          <div><span className="text-[#718391]">Contact No 1:</span> <strong className="font-mono">{student.mobile}</strong></div>
+          <div><span className="text-[#718391]">Contact No 2:</span> <strong className="font-mono">{student.contact2 || '—'}</strong></div>
         </div>
 
-        {/* Prominent Mobile Dialer Call Button */}
-        <a
-          href={`tel:${student.mobile}`}
-          className="w-full py-3.5 px-4 rounded-xl bg-[#FF8A00] hover:bg-[#e67c00] text-white font-bold text-base flex items-center justify-center gap-2 shadow-sm"
-        >
-          <PhoneCall className="w-5 h-5" />
-          Call {student.mobile}
-        </a>
+        {/* Prominent Mobile Dialer Call Button(s) */}
+        <div className={`grid gap-2.5 ${student.contact2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+          <a
+            href={`tel:${student.mobile}`}
+            className="w-full py-3.5 px-4 rounded-xl bg-[#FF8A00] hover:bg-[#e67c00] text-white font-bold text-base flex items-center justify-center gap-2 shadow-sm"
+          >
+            <PhoneCall className="w-5 h-5" />
+            Call 1: {student.mobile}
+          </a>
+          {student.contact2 && (
+            <a
+              href={`tel:${student.contact2}`}
+              className="w-full py-3.5 px-4 rounded-xl bg-[#087FC1] hover:bg-[#066aa2] text-white font-bold text-base flex items-center justify-center gap-2 shadow-sm"
+            >
+              <PhoneCall className="w-5 h-5" />
+              Call 2: {student.contact2}
+            </a>
+          )}
+        </div>
 
         <p className="text-xs text-[#718391] flex items-start gap-1.5">
           <Info className="w-4 h-4 shrink-0 text-[#087FC1] mt-0.5" />

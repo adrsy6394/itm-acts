@@ -43,7 +43,10 @@ export default function StudentsManagement() {
   };
 
   useEffect(() => {
-    loadStudents();
+    const timer = setTimeout(() => {
+      loadStudents();
+    }, 300);
+    return () => clearTimeout(timer);
   }, [filters]);
 
   const openDetail = async (id) => {
@@ -161,28 +164,35 @@ export default function StudentsManagement() {
           <table className="w-full text-sm text-left">
             <thead className="bg-[#F5F9FC] text-[#063B5B] border-y border-[#DCE7EE]">
               <tr>
-                <th className="py-2.5 px-3 font-semibold">Student</th>
-                <th className="py-2.5 px-3 font-semibold">Mobile</th>
-                <th className="py-2.5 px-3 font-semibold">District / Area</th>
-                <th className="py-2.5 px-3 font-semibold">School / College</th>
-                <th className="py-2.5 px-3 font-semibold">Class / Stream</th>
-                <th className="py-2.5 px-3 font-semibold">Assignment</th>
-                <th className="py-2.5 px-3 font-semibold text-right">Details</th>
+                <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Sr. No.</th>
+                <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Student Name</th>
+                <th className="py-2.5 px-3 font-semibold whitespace-nowrap">School Name</th>
+                <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Area</th>
+                <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Distics</th>
+                <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Class</th>
+                <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Stream</th>
+                <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Contact No 1</th>
+                <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Contact No 2</th>
+                <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Assignment</th>
+                <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE7EE]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-[#718391]">Loading students...</td>
+                  <td colSpan={11} className="py-8 text-center text-[#718391]">Loading students...</td>
                 </tr>
               ) : students.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-[#718391]">No students found.</td>
+                  <td colSpan={11} className="py-8 text-center text-[#718391]">No students found.</td>
                 </tr>
               ) : (
-                students.map((s) => (
+                students.map((s, idx) => (
                   <tr key={s._id}>
-                    <td className="py-2.5 px-3 font-medium">
+                    <td className="py-2.5 px-3 text-xs text-[#718391]">
+                      {s.srNo || (pagination.page - 1) * filters.limit + idx + 1}
+                    </td>
+                    <td className="py-2.5 px-3 font-medium whitespace-nowrap">
                       {s.studentName || '—'}
                       {s.isDuplicateFlagged && (
                         <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#E6A23C]/15 text-[#9c6514]">
@@ -190,10 +200,15 @@ export default function StudentsManagement() {
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-xs">{maskMobile(s.mobile)}</td>
-                    <td className="py-2.5 px-3">{s.district} / {s.area}</td>
                     <td className="py-2.5 px-3">{s.schoolName}</td>
-                    <td className="py-2.5 px-3">Class {s.class} • {s.course}</td>
+                    <td className="py-2.5 px-3">{s.area}</td>
+                    <td className="py-2.5 px-3">{s.district}</td>
+                    <td className="py-2.5 px-3">{s.class}</td>
+                    <td className="py-2.5 px-3">{s.course}</td>
+                    <td className="py-2.5 px-3 font-mono text-xs whitespace-nowrap">{maskMobile(s.mobile)}</td>
+                    <td className="py-2.5 px-3 font-mono text-xs whitespace-nowrap">
+                      {s.contact2 ? maskMobile(s.contact2) : '—'}
+                    </td>
                     <td className="py-2.5 px-3">
                       {s.activeAssignment ? (
                         <div className="space-y-1">
@@ -262,12 +277,14 @@ export default function StudentsManagement() {
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-sm bg-[#F5F9FC] p-4 rounded-xl border border-[#DCE7EE]">
-              <div><span className="text-[#718391]">Name:</span> {detail.student.studentName || '—'}</div>
-              <div><span className="text-[#718391]">Mobile:</span> {detail.student.mobile}</div>
-              <div><span className="text-[#718391]">District / Area:</span> {detail.student.district} / {detail.student.area}</div>
-              <div><span className="text-[#718391]">School:</span> {detail.student.schoolName}</div>
+              <div><span className="text-[#718391]">Sr. No.:</span> {detail.student.srNo || '—'}</div>
+              <div><span className="text-[#718391]">Student Name:</span> {detail.student.studentName || '—'}</div>
+              <div><span className="text-[#718391]">School Name:</span> {detail.student.schoolName}</div>
+              <div><span className="text-[#718391]">Area:</span> {detail.student.area}</div>
+              <div><span className="text-[#718391]">Distics:</span> {detail.student.district}</div>
               <div><span className="text-[#718391]">Class / Stream:</span> {detail.student.class} • {detail.student.course}</div>
-              <div><span className="text-[#718391]">Session:</span> {detail.student.session}</div>
+              <div><span className="text-[#718391]">Contact No 1:</span> {detail.student.mobile}</div>
+              <div><span className="text-[#718391]">Contact No 2:</span> {detail.student.contact2 || '—'}</div>
             </div>
 
             <form onSubmit={handleSaveStudent} className="flex gap-2 items-end">

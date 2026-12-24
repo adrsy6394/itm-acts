@@ -2,14 +2,15 @@ import ExcelJS from 'exceljs';
 import { Student } from '../models/index.js';
 
 export const EXPECTED_HEADERS = [
-  'District',
-  'Area',
-  'School/College Name',
-  'Class',
-  'Course',
-  'Student Mobile Number',
+  'Sr. No.',
   'Student Name',
-  'Session',
+  'School Name',
+  'Area',
+  'Distics',
+  'Class',
+  'Stream',
+  'Contact No 1',
+  'Contact No 2',
 ];
 
 function normalizeHeader(h) {
@@ -21,14 +22,27 @@ function normalizeHeader(h) {
 
 function normalizeMobile(val) {
   if (val === null || val === undefined) return '';
-  const raw = String(val).trim();
-  // Strip spaces, dashes, +91 prefix if present, keep digits as string
-  const digits = raw.replace(/[\s\-()]/g, '');
-  return digits;
+  return String(val).trim().replace(/[\s\-()]/g, '');
 }
 
 function isValidMobile(mobile) {
   return /^[0-9]{10,15}$/.test(mobile);
+}
+
+function findColumn(headerMap, aliases) {
+  for (const alias of aliases) {
+    if (headerMap[alias]) return headerMap[alias];
+  }
+  return null;
+}
+
+function normalizeClass(val) {
+  const cleaned = String(val || '')
+    .trim()
+    .toLowerCase()
+    .replace(/(th|st|nd|rd|class)\s*/g, '')
+    .trim();
+  return cleaned;
 }
 
 export async function generateTemplateBuffer() {
@@ -36,14 +50,15 @@ export async function generateTemplateBuffer() {
   const sheet = workbook.addWorksheet('Students Template');
   sheet.addRow(EXPECTED_HEADERS);
   sheet.addRow([
-    'Gorakhpur',
-    'Sahjanwa',
+    '1',
+    'Rahul Kumar',
     'ABC Inter College',
+    'Sahjanwa',
+    'Gorakhpur',
     '12',
     'Biology',
     '9876543210',
-    'Rahul Kumar',
-    '2026--27',
+    '9123456780',
   ]);
   sheet.getRow(1).font = { bold: true };
   return workbook.xlsx.writeBuffer();
@@ -79,14 +94,26 @@ export async function parseAndValidateFile(buffer, originalName) {
     headerMap[normalizeHeader(cell.value)] = colNumber;
   });
 
-  const requiredHeaders = [
-    'district',
-    'area',
-    'school/college name',
-    'class',
-    'student mobile number',
-  ];
-  const missingHeaders = requiredHeaders.filter((h) => !headerMap[h]);
+  const cols = {
+    srNo: findColumn(headerMap, ['sr. no.', 'sr. no', 'sr no', 'sr no.', 's.no', 's.no.', 'serial no']),
+    studentName: findColumn(headerMap, ['student name', 'name']),
+    schoolName: findColumn(headerMap, ['school name', 'school/college name', 'school/college', 'college name']),
+    area: findColumn(headerMap, ['area']),
+    district: findColumn(headerMap, ['distics', 'district', 'districts', 'dist', 'dist.']),
+    class: findColumn(headerMap, ['class']),
+    course: findColumn(headerMap, ['stream', 'course', 'course/stream']),
+    mobile: findColumn(headerMap, ['contact no 1', 'contact no. 1', 'contact 1', 'contact1', 'student mobile number', 'mobile', 'mobile number', 'phone']),
+    contact2: findColumn(headerMap, ['contact no 2', 'contact no. 2', 'contact 2', 'contact2', 'alternate mobile', 'alternate mobile number', 'alt mobile']),
+    session: findColumn(headerMap, ['session']),
+  };
+
+  const missingHeaders = [];
+  if (!cols.district) missingHeaders.push('Distics (District)');
+  if (!cols.area) missingHeaders.push('Area');
+  if (!cols.schoolName) missingHeaders.push('School Name');
+  if (!cols.class) missingHeaders.push('Class');
+  if (!cols.mobile) missingHeaders.push('Contact No 1');
+
   if (missingHeaders.length > 0) {
     return {
       headerError: `Missing required columns: ${missingHeaders.join(', ')}`,
@@ -98,42 +125,34 @@ export async function parseAndValidateFile(buffer, originalName) {
     };
   }
 
-  const getCell = (row, headerKey) => {
-    const col = headerMap[headerKey];
+  const getCell = (row, col) => {
     if (!col) return '';
     const val = row.getCell(col).value;
-    if (val && typeof val === 'object' && val.text) return String(val.text).trim();
+    if (val && typeof val === 'object') {
+      if (val.text) return String(val.text).trim();
+      if (val.result !== undefined && val.result !== null) return String(val.result).trim();
+    }
     return val === null || val === undefined ? '' : String(val).trim();
   };
 
-  const validRecords = [];
+  const parsedRows = [];
   const invalidRows = [];
-  const potentialDuplicates = [];
   let missingRequiredValues = 0;
   let totalRows = 0;
-
-  // Preload existing students for multi-field duplicate check
-  const existingStudents = await Student.find(
-    {},
-    'mobile schoolName class course session'
-  ).lean();
-  const existingKeySet = new Set(
-    existingStudents.map(
-      (s) =>
-        `${s.mobile}|${s.schoolName.toLowerCase()}|${s.class}|${(s.course || 'General').toLowerCase()}|${s.session}`
-    )
-  );
+  const candidateMobiles = new Set();
 
   for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber++) {
     const row = sheet.getRow(rowNumber);
-    const district = getCell(row, 'district');
-    const area = getCell(row, 'area');
-    const schoolName = getCell(row, 'school/college name');
-    const studentClass = getCell(row, 'class');
-    let course = getCell(row, 'course');
-    const mobile = normalizeMobile(getCell(row, 'student mobile number'));
-    const studentName = getCell(row, 'student name');
-    const session = getCell(row, 'session') || '2026--27';
+    const srNo = getCell(row, cols.srNo) || String(rowNumber - 1);
+    const studentName = getCell(row, cols.studentName);
+    const schoolName = getCell(row, cols.schoolName);
+    const area = getCell(row, cols.area);
+    const district = getCell(row, cols.district);
+    const studentClass = normalizeClass(getCell(row, cols.class));
+    let course = getCell(row, cols.course);
+    const mobile = normalizeMobile(getCell(row, cols.mobile));
+    const contact2 = normalizeMobile(getCell(row, cols.contact2));
+    const session = getCell(row, cols.session) || '2026--27';
 
     // Skip completely blank rows
     if (!district && !area && !schoolName && !studentClass && !mobile && !studentName) {
@@ -143,22 +162,25 @@ export async function parseAndValidateFile(buffer, originalName) {
     totalRows++;
     const errors = [];
 
-    if (!district) errors.push('Missing District');
+    if (!district) errors.push('Missing Distics/District');
     if (!area) errors.push('Missing Area');
-    if (!schoolName) errors.push('Missing School/College Name');
+    if (!schoolName) errors.push('Missing School Name');
     if (!studentClass || !['10', '12'].includes(studentClass)) {
       errors.push('Invalid Class (must be 10 or 12)');
     }
     if (studentClass === '12' && !course) {
-      errors.push('Course is required for Class 12');
+      errors.push('Stream is required for Class 12');
     }
     if (studentClass === '10' && !course) {
       course = 'General';
     }
     if (!mobile) {
-      errors.push('Missing Student Mobile Number');
+      errors.push('Missing Contact No 1');
     } else if (!isValidMobile(mobile)) {
-      errors.push('Invalid Mobile Number');
+      errors.push('Invalid Contact No 1');
+    }
+    if (contact2 && !isValidMobile(contact2)) {
+      errors.push('Invalid Contact No 2');
     }
 
     if (errors.length > 0) {
@@ -166,30 +188,51 @@ export async function parseAndValidateFile(buffer, originalName) {
       invalidRows.push({
         rowNumber,
         errors,
-        rawData: { district, area, schoolName, class: studentClass, course, mobile, studentName, session },
+        rawData: { srNo, studentName, schoolName, area, district, class: studentClass, course, mobile, contact2, session },
       });
       continue;
     }
 
-    const dupKey = `${mobile}|${schoolName.toLowerCase()}|${studentClass}|${(course || 'General').toLowerCase()}|${session}`;
-    const isDuplicate = existingKeySet.has(dupKey);
-
-    const record = {
+    candidateMobiles.add(mobile);
+    parsedRows.push({
       rowNumber,
-      district,
-      area,
+      srNo,
+      studentName,
       schoolName,
+      area,
+      district,
       class: studentClass,
       course: course || 'General',
       mobile,
-      studentName,
+      contact2,
       session,
-      isDuplicate,
-    };
+    });
+  }
 
-    if (isDuplicate) {
-      potentialDuplicates.push(record);
-    }
+  // Only query existing students matching the uploaded mobile numbers (much faster!)
+  const existingStudents =
+    candidateMobiles.size > 0
+      ? await Student.find(
+          { mobile: { $in: Array.from(candidateMobiles) } },
+          'mobile schoolName class course session'
+        ).lean()
+      : [];
+
+  const existingKeySet = new Set(
+    existingStudents.map(
+      (s) =>
+        `${s.mobile}|${s.schoolName.toLowerCase()}|${s.class}|${(s.course || 'General').toLowerCase()}|${s.session}`
+    )
+  );
+
+  const validRecords = [];
+  const potentialDuplicates = [];
+
+  for (const r of parsedRows) {
+    const dupKey = `${r.mobile}|${r.schoolName.toLowerCase()}|${r.class}|${(r.course || 'General').toLowerCase()}|${r.session}`;
+    const isDuplicate = existingKeySet.has(dupKey);
+    const record = { ...r, isDuplicate };
+    if (isDuplicate) potentialDuplicates.push(record);
     validRecords.push(record);
   }
 
