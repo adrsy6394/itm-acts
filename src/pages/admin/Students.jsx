@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Eye, Search, X } from 'lucide-react';
 import { studentService } from '../../services/studentService';
 import StatusBadge from '../../components/common/StatusBadge';
+import Loader from '../../components/common/Loader';
 
 function maskMobile(mobile = '') {
   const s = String(mobile);
@@ -180,7 +181,7 @@ export default function StudentsManagement() {
             <tbody className="divide-y divide-[#DCE7EE]">
               {loading ? (
                 <tr>
-                  <td colSpan={11} className="py-8 text-center text-[#718391]">Loading students...</td>
+                  <td colSpan={11}><Loader label="Loading students..." /></td>
                 </tr>
               ) : students.length === 0 ? (
                 <tr>

@@ -4,6 +4,7 @@ import { apiRequest } from '../../services/api';
 import { studentService } from '../../services/studentService';
 import StatusBadge from '../../components/common/StatusBadge';
 import PaginationBar from '../../components/common/PaginationBar';
+import Loader from '../../components/common/Loader';
 
 export default function Monitoring({ section }) {
   const isFollowUps = section === 'follow-ups';
@@ -131,7 +132,7 @@ export default function Monitoring({ section }) {
             <tbody className="divide-y divide-[#DCE7EE]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-[#718391]">Loading records...</td>
+                  <td colSpan={7}><Loader label="Loading records..." /></td>
                 </tr>
               ) : records.length === 0 ? (
                 <tr>

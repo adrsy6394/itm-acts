@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../../services/api';
 import { studentService } from '../../services/studentService';
+import Loader from '../../components/common/Loader';
 
 export default function Allocation() {
   const [faculty, setFaculty] = useState([]);
@@ -20,6 +21,7 @@ export default function Allocation() {
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [resultMsg, setResultMsg] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -28,11 +30,16 @@ export default function Allocation() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      studentService.list(filters).then((res) => {
-        setStudents(res.students || []);
-        setPagination(res.pagination || { page: 1, totalPages: 1, total: 0 });
-        setSelectedIds([]);
-      });
+      setLoading(true);
+      studentService
+        .list(filters)
+        .then((res) => {
+          setStudents(res.students || []);
+          setPagination(res.pagination || { page: 1, totalPages: 1, total: 0 });
+          setSelectedIds([]);
+        })
+        .catch(() => setStudents([]))
+        .finally(() => setLoading(false));
     }, 300);
     return () => clearTimeout(timer);
   }, [filters]);
@@ -195,7 +202,16 @@ export default function Allocation() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#DCE7EE]">
-            {students.map((s, idx) => (
+            {loading ? (
+              <tr>
+                <td colSpan={11}><Loader label="Loading students..." /></td>
+              </tr>
+            ) : students.length === 0 ? (
+              <tr>
+                <td colSpan={11} className="py-8 text-center text-[#718391]">No students found.</td>
+              </tr>
+            ) : (
+              students.map((s, idx) => (
               <tr key={s._id}>
                 <td className="py-2 px-3">
                   <input
@@ -226,7 +242,8 @@ export default function Allocation() {
                   )}
                 </td>
               </tr>
-            ))}
+              ))
+            )}
           </tbody>
         </table>
 

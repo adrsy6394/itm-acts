@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, Info, PhoneCall } from 'lucide-react';
 import { callingService } from '../../services/callingService';
 import StatusBadge from '../../components/common/StatusBadge';
+import Loader from '../../components/common/Loader';
 
 const RESULT_OPTIONS = [
   { value: 'interested', label: 'Interested' },
@@ -81,8 +82,8 @@ export default function CallingWorkspace() {
 
   if (loading) {
     return (
-      <div className="max-w-xl mx-auto bg-white border border-[#DCE7EE] rounded-2xl p-8 text-center text-[#718391]">
-        Loading next student in your calling queue...
+      <div className="max-w-xl mx-auto bg-white border border-[#DCE7EE] rounded-2xl p-6">
+        <Loader label="Loading next student in your calling queue..." />
       </div>
     );
   }

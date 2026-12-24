@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { callingService } from '../../services/callingService';
 import StatusBadge from '../../components/common/StatusBadge';
 import PaginationBar from '../../components/common/PaginationBar';
+import Loader from '../../components/common/Loader';
 
 export default function CallingHistory({ filter }) {
   const [logs, setLogs] = useState([]);
@@ -53,8 +54,8 @@ export default function CallingHistory({ filter }) {
       </div>
 
       {loading ? (
-        <div className="bg-white border border-[#DCE7EE] rounded-2xl p-8 text-center text-[#718391]">
-          Loading history...
+        <div className="bg-white border border-[#DCE7EE] rounded-2xl p-4">
+          <Loader label="Loading history..." />
         </div>
       ) : logs.length === 0 ? (
         <div className="bg-white border border-[#DCE7EE] rounded-2xl p-8 text-center text-[#718391]">

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { PhoneCall } from 'lucide-react';
 import { callingService } from '../../services/callingService';
 import StatusBadge from '../../components/common/StatusBadge';
+import Loader from '../../components/common/Loader';
 
 export default function FollowUps() {
   const [items, setItems] = useState([]);
@@ -31,8 +32,8 @@ export default function FollowUps() {
       </div>
 
       {loading ? (
-        <div className="bg-white border border-[#DCE7EE] rounded-2xl p-8 text-center text-[#718391]">
-          Loading follow-ups...
+        <div className="bg-white border border-[#DCE7EE] rounded-2xl p-4">
+          <Loader label="Loading follow-ups..." />
         </div>
       ) : items.length === 0 ? (
         <div className="bg-white border border-[#DCE7EE] rounded-2xl p-8 text-center text-[#718391]">

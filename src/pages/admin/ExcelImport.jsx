@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Download, FileSpreadsheet, Trash2, Upload } from 'lucide-react';
 import { apiRequest, tryRefreshToken } from '../../services/api';
 import StatusBadge from '../../components/common/StatusBadge';
+import Loader from '../../components/common/Loader';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -54,7 +55,7 @@ function ImportHistoryView() {
           <tbody className="divide-y divide-[#DCE7EE]">
             {loading ? (
               <tr>
-                <td colSpan={8} className="py-6 text-center text-[#718391]">Loading history...</td>
+                <td colSpan={9}><Loader label="Loading import history..." /></td>
               </tr>
             ) : batches.length === 0 ? (
               <tr>

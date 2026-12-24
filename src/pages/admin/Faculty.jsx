@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { KeyRound, Plus, Search, X } from 'lucide-react';
 import { apiRequest } from '../../services/api';
 import StatusBadge from '../../components/common/StatusBadge';
+import Loader from '../../components/common/Loader';
 
 export default function FacultyManagement() {
   const [faculty, setFaculty] = useState([]);
@@ -170,7 +171,7 @@ export default function FacultyManagement() {
             <tbody className="divide-y divide-[#DCE7EE]">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-[#718391]">Loading faculty...</td>
+                  <td colSpan={6}><Loader label="Loading faculty..." /></td>
                 </tr>
               ) : faculty.length === 0 ? (
                 <tr>

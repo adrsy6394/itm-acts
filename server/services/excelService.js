@@ -13,11 +13,25 @@ export const EXPECTED_HEADERS = [
   'Contact No 2',
 ];
 
+function extractCellText(val) {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'object') {
+    if (Array.isArray(val.richText)) {
+      return val.richText.map((part) => part.text || '').join('').trim();
+    }
+    if (val.text !== undefined) return String(val.text).trim();
+    if (val.result !== undefined && val.result !== null) return String(val.result).trim();
+  }
+  return String(val).trim();
+}
+
 function normalizeHeader(h) {
-  return String(h || '')
-    .trim()
+  return extractCellText(h)
     .toLowerCase()
-    .replace(/\s+/g, ' ');
+    .replace(/\u00a0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/[:*]+$/, '')
+    .trim();
 }
 
 function normalizeMobile(val) {
@@ -96,7 +110,19 @@ export async function parseAndValidateFile(buffer, originalName) {
 
   const cols = {
     srNo: findColumn(headerMap, ['sr. no.', 'sr. no', 'sr no', 'sr no.', 's.no', 's.no.', 'serial no']),
-    studentName: findColumn(headerMap, ['student name', 'name']),
+    studentName:
+      findColumn(headerMap, [
+        'student name',
+        "student's name",
+        'students name',
+        'name of student',
+        'name of the student',
+        'candidate name',
+        'student',
+        'name',
+      ]) ||
+      Object.entries(headerMap).find(([k]) => k.includes('student') && k.includes('name'))?.[1] ||
+      null,
     schoolName: findColumn(headerMap, ['school name', 'school/college name', 'school/college', 'college name']),
     area: findColumn(headerMap, ['area']),
     district: findColumn(headerMap, ['distics', 'district', 'districts', 'dist', 'dist.']),
@@ -127,12 +153,7 @@ export async function parseAndValidateFile(buffer, originalName) {
 
   const getCell = (row, col) => {
     if (!col) return '';
-    const val = row.getCell(col).value;
-    if (val && typeof val === 'object') {
-      if (val.text) return String(val.text).trim();
-      if (val.result !== undefined && val.result !== null) return String(val.result).trim();
-    }
-    return val === null || val === undefined ? '' : String(val).trim();
+    return extractCellText(row.getCell(col).value);
   };
 
   const parsedRows = [];

@@ -5,6 +5,7 @@ import { authService } from '../../services/authService';
 import { useAuth } from '../../context/AuthContext';
 import StatusBadge from '../../components/common/StatusBadge';
 import PaginationBar from '../../components/common/PaginationBar';
+import Loader from '../../components/common/Loader';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -41,7 +42,7 @@ function AuditLogsView() {
           </thead>
           <tbody className="divide-y divide-[#DCE7EE]">
             {loading ? (
-              <tr><td colSpan={5} className="py-8 text-center text-[#718391]">Loading audit logs...</td></tr>
+              <tr><td colSpan={5}><Loader label="Loading audit logs..." /></td></tr>
             ) : logs.length === 0 ? (
               <tr><td colSpan={5} className="py-8 text-center text-[#718391]">No audit events recorded.</td></tr>
             ) : (
@@ -228,7 +229,7 @@ export default function Reports({ section }) {
           </thead>
           <tbody className="divide-y divide-[#DCE7EE]">
             {loading ? (
-              <tr><td colSpan={9} className="py-8 text-center text-[#718391]">Loading reports...</td></tr>
+              <tr><td colSpan={9}><Loader label="Loading reports..." /></td></tr>
             ) : facultyReport.length === 0 ? (
               <tr><td colSpan={9} className="py-8 text-center text-[#718391]">No faculty report data available.</td></tr>
             ) : (

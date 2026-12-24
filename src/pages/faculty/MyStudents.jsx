@@ -4,6 +4,7 @@ import { PhoneCall } from 'lucide-react';
 import { callingService } from '../../services/callingService';
 import StatusBadge from '../../components/common/StatusBadge';
 import PaginationBar from '../../components/common/PaginationBar';
+import Loader from '../../components/common/Loader';
 
 export default function MyStudents() {
   const [assignments, setAssignments] = useState([]);
@@ -57,8 +58,8 @@ export default function MyStudents() {
       </div>
 
       {loading ? (
-        <div className="bg-white border border-[#DCE7EE] rounded-2xl p-8 text-center text-[#718391]">
-          Loading your assigned students...
+        <div className="bg-white border border-[#DCE7EE] rounded-2xl p-4">
+          <Loader label="Loading your assigned students..." />
         </div>
       ) : assignments.length === 0 ? (
         <div className="bg-white border border-[#DCE7EE] rounded-2xl p-8 text-center text-[#718391]">

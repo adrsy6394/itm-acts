@@ -50,7 +50,12 @@ export async function listStudents(req, res) {
     }
 
     const [students, total] = await Promise.all([
-      Student.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      Student.find(filter)
+        .collation({ locale: 'en', numericOrdering: true })
+        .sort({ srNo: 1, _id: 1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
       Student.countDocuments(filter),
     ]);
 
